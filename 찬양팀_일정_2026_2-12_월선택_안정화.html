@@ -1,0 +1,435 @@
+
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>찬양팀 일정 · 2026년 2~12월 (월 선택 안정화)</title>
+  <style>
+    :root{
+      --primary:#2d6cdf; --ok:#16a34a; --no:#dc2626; --muted:#6b7280;
+      --bg:#f6f8fc; --card:#ffffff; --line:#e5e7eb;
+      --sun-bg:#eef2ff; --sun-border:#c7d2fe; --sun-text:#1e3a8a;
+      --sat-bg:#fff7ed; --sat-border:#fecaca; --sat-text:#7c2d12;
+      --off-bg:#fafafa; --off-text:#9ca3af;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:#111827; font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans KR",sans-serif}
+    header{position:sticky; top:0; z-index:10; background:#fff; border-bottom:1px solid var(--line)}
+    header .inner{max-width:1180px; margin:0 auto; padding:12px 16px; display:flex; gap:12px; align-items:center; justify-content:space-between}
+    h1{margin:0; font-size:18px}
+
+    .container{max-width:1180px; margin:0 auto; padding:16px}
+
+    /* toolbar */
+    .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px}
+    input[type=text], select{padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff}
+    button{padding:8px 12px; border-radius:8px; border:1px solid #c7d2fe; background:var(--primary); color:#fff; cursor:pointer}
+    button.secondary{background:#fff; color:#1f2937; border:1px solid var(--line)}
+
+    /* layout */
+    .grid{display:grid; grid-template-columns:1.5fr .9fr; gap:16px}
+    .panel{background:var(--card); border:1px solid var(--line); border-radius:12px}
+    .panel h3{margin:0; padding:10px 12px; border-bottom:1px solid var(--line); font-size:14px}
+    .panel .body{padding:12px}
+
+    /* calendar */
+    .calendar{display:grid; grid-template-columns:repeat(7,1fr); gap:8px}
+    .dow{font-weight:700; text-align:center; color:#374151}
+    .cell{min-height:110px; background:#fff; border:2px solid var(--line); border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:6px}
+    .cell.off{background:var(--off-bg); color:var(--off-text); border-style:dashed}
+    .day{font-weight:800; font-size:18px}
+    .tags{display:flex; gap:6px; flex-wrap:wrap}
+    .tag{font-size:12px; padding:2px 6px; border-radius:999px; border:1px solid var(--line)}
+    .satTag{background:var(--sat-bg); border-color:var(--sat-border); color:var(--sat-text)}
+    .sunTag{background:var(--sun-bg); border-color:var(--sun-border); color:var(--sun-text)}
+
+    /* emphasize weekend cells */
+    .cell.sat{background:var(--sat-bg); border-color:var(--sat-border)}
+    .cell.sun{background:var(--sun-bg); border-color:var(--sun-border)}
+    .cell.sat .day{color:var(--sat-text)}
+    .cell.sun .day{color:var(--sun-text)}
+
+    .status{margin-top:auto; display:flex; gap:6px; flex-wrap:wrap}
+    .pill{font-size:12px; padding:2px 8px; border-radius:999px}
+    .pill.ok{background:#dcfce7; color:#065f46}
+    .pill.no{background:#fee2e2; color:#991b1b}
+    .pill.none{background:#f3f4f6; color:#374151}
+    .cell.clickable{cursor:pointer}
+
+    /* member chips */
+    .chips{display:flex; gap:6px; flex-wrap:wrap}
+    .chip{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:12px}
+    .chip .x{width:16px; height:16px; line-height:16px; border-radius:999px; background:#f3f4f6; color:#6b7280; text-align:center; cursor:pointer}
+
+    /* weekend list */
+    ul.list{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:6px}
+    ul.list li{display:flex; justify-content:space-between; border:1px solid var(--line); border-radius:8px; padding:6px 8px; background:#fff; font-size:13px; cursor:pointer}
+    .badge{font-size:11px; padding:2px 6px; border-radius:999px; border:1px solid var(--line)}
+    .badge.sat{background:var(--sat-bg); border-color:var(--sat-border); color:var(--sat-text)}
+    .badge.sun{background:var(--sun-bg); border-color:var(--sun-border); color:var(--sun-text)}
+
+    /* month bar */
+    .monthbar{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+    .mchip{padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:12px}
+    .mchip.active{background:#2d6cdf; color:#fff; border-color:#2d6cdf}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <h1>찬양팀 일정 · 2026년 2~12월 (월 선택 안정화)</h1>
+      <button id="resetBtn" class="secondary">로컬 데이터 초기화</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Member toolbar -->
+    <div class="toolbar">
+      <label>내 이름: <input id="myName" type="text" placeholder="이름 입력"/></label>
+      <label>멤버 선택: <select id="memberSelect"><option value="">(선택)</option></select></label>
+      <input id="newMember" type="text" placeholder="멤버 추가 (쉼표로 여러명)"/>
+      <button id="addMemberBtn">추가</button>
+      <button id="clearMembersBtn" class="secondary">멤버 초기화</button>
+    </div>
+    <div id="chips" class="chips" style="margin-bottom:12px"></div>
+
+    <!-- Month select (드롭다운 + 칩 동시 제공) -->
+    <div class="panel" style="margin-bottom:12px">
+      <h3>달 선택</h3>
+      <div class="body">
+        <div class="monthbar" id="monthChips"></div>
+        <div style="margin-top:8px">
+          <label>월 선택: 
+            <select id="monthSelect"></select>
+          </label>
+          <button id="prevMonth" class="secondary">◀ 이전</button>
+          <button id="nextMonth" class="secondary">다음 ▶</button>
+          <span class="pill none" style="margin-left:6px" id="curLabel"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h3 id="calTitle">달력</h3>
+        <div class="body">
+          <div id="calendar" class="calendar"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>이번 달 토/일 날짜</h3>
+        <div class="body">
+          <ul id="weekendList" class="list"></ul>
+          <div class="pill none" style="margin-top:6px">* 항목을 누르면 해당 날짜 응답창이 열립니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" style="display:none; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.35)">
+    <div class="dialog" style="background:#fff; width:min(660px,96vw); border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.2)">
+      <header style="padding:10px 12px; border-bottom:1px solid var(--line)"><strong id="dlgTitle">일정 응답</strong></header>
+      <div class="body" style="padding:12px">
+        <div style="margin-bottom:8px"><span id="dateText" style="font-weight:700"></span></div>
+        <div id="rowSat" class="row"><input type="checkbox" id="chkSat"> <label for="chkSat">토요일 19:00 참석 가능</label></div>
+        <div id="rowSun" class="row"><input type="checkbox" id="chkSun"> <label for="chkSun">주일예배 참석 가능</label></div>
+        <div class="row"><label style="width:100%">비고<textarea id="memo" style="width:100%; min-height:60px; padding:8px; border:1px solid var(--line); border-radius:8px"></textarea></label></div>
+        <div class="pill none">※ 이 기기의 브라우저 로컬 저장소에 저장됩니다.</div>
+      </div>
+      <div class="footer" style="display:flex; gap:8px; justify-content:flex-end; padding:10px 12px; border-top:1px solid var(--line)">
+        <button id="delBtn" class="secondary">이 날짜 내 응답 삭제</button>
+        <button id="closeBtn" class="secondary">닫기</button>
+        <button id="saveBtn">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 설정 =====
+    const YEAR = 2026; 
+    const START_M = 1; // Feb (0=Jan)
+    const END_M = 11;  // Dec
+    const CURM_KEY = 'pt-curm-2026';
+    let CUR_M = START_M;
+
+    const NAME_KEY = 'pt-name';
+    const TEAM_KEY = 'pt-team-2026';
+    const DATA_KEY_PREFIX = 'pt-data-2026-'; // mm 붙임
+
+    const DOW_NAMES = ['일','월','화','수','목','금','토'];
+
+    // ===== 유틸 =====
+    const qs = new URLSearchParams(location.search);
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => document.querySelectorAll(sel);
+
+    const pad2 = n => String(n).padStart(2,'0');
+    const uniq = arr => Array.from(new Set(arr.filter(Boolean).map(s=>s.trim())));
+
+    function loadJSON(key, fallback){
+      try{ return JSON.parse(localStorage.getItem(key)) ?? fallback; }catch(e){ return fallback; }
+    }
+    function saveJSON(key, value){ localStorage.setItem(key, JSON.stringify(value)); }
+    function dataKey(m){ return DATA_KEY_PREFIX + pad2(m+1); }
+
+    function dateISO(d){ return d.toISOString().slice(0,10); }
+    function ymd(y,m,d){ return new Date(Date.UTC(y,m,d)); }
+
+    function showModal(){ $('#modal').style.display='flex'; }
+    function hideModal(){ $('#modal').style.display='none'; }
+
+    // ===== 멤버 관리 =====
+    function getTeam(){
+      let team = loadJSON(TEAM_KEY, []);
+      if(team.length===0){
+        const init = uniq((qs.get('team')||'').split(','));
+        if(init.length){ team = init; saveJSON(TEAM_KEY, team); }
+      }
+      return team;
+    }
+    function setTeam(arr){ saveJSON(TEAM_KEY, uniq(arr)); }
+
+    function renderTeam(){
+      const team = getTeam();
+      const sel = $('#memberSelect');
+      sel.innerHTML = '<option value="">(선택)</option>' + team.map(n=>`<option value="${n}">${n}</option>`).join('');
+
+      const chips = $('#chips');
+      chips.innerHTML = team.map(n=>`<span class="chip" data-nm="${n}"><span>${n}</span><span class="x" title="삭제">×</span></span>`).join('');
+      chips.querySelectorAll('.chip').forEach(ch=>{
+        ch.addEventListener('click', (e)=>{
+          const nm = ch.dataset.nm;
+          if(e.target.classList.contains('x')){
+            const filtered = getTeam().filter(x=> x!==nm);
+            setTeam(filtered);
+            if($('#myName').value.trim()===nm){ $('#myName').value=''; localStorage.setItem(NAME_KEY, ''); }
+            renderTeam(); renderCalendar();
+          } else {
+            $('#myName').value = nm; localStorage.setItem(NAME_KEY, nm); renderCalendar();
+            sel.value = nm;
+          }
+        });
+      });
+
+      const my = $('#myName').value.trim();
+      if(team.includes(my)) sel.value = my; else sel.value = '';
+    }
+
+    function addMembers(text){
+      const parts = uniq(text.split(','));
+      if(!parts.length) return [];
+      const team = getTeam();
+      const merged = uniq([...team, ...parts]);
+      setTeam(merged);
+      renderTeam();
+      return parts;
+    }
+
+    // ===== 응답 데이터 (월별) =====
+    function getAll(m=CUR_M){ return loadJSON(dataKey(m), []); }
+    function setAll(arr, m=CUR_M){ saveJSON(dataKey(m), arr); }
+
+    function getRecord(name, iso, m=CUR_M){
+      const all = getAll(m);
+      return all.find(r=> r.name===name && r.date===iso) || null;
+    }
+
+    function upsertRecord(rec, m=CUR_M){
+      const all = getAll(m).filter(r=> !(r.name===rec.name && r.date===rec.date));
+      all.push(rec); setAll(all, m);
+    }
+
+    function deleteRecord(name, iso, m=CUR_M){
+      const all = getAll(m).filter(r=> !(r.name===name && r.date===iso));
+      setAll(all, m);
+    }
+
+    // ===== 달력/목록 =====
+    function monthTitle(y,m){ return `${y}년 ${pad2(m+1)}월`; }
+
+    function renderCalendar(){
+      $('#calTitle').textContent = `달력 · ${monthTitle(YEAR, CUR_M)}`;
+      $('#curLabel').textContent = monthTitle(YEAR, CUR_M);
+      const cal = $('#calendar'); cal.innerHTML = '';
+      // DOW header
+      for(const d of DOW_NAMES){ const h=document.createElement('div'); h.className='dow'; h.textContent=d; cal.appendChild(h); }
+
+      const first = ymd(YEAR, CUR_M, 1);
+      const last = ymd(YEAR, CUR_M+1, 0);
+      const startDow = first.getUTCDay();
+
+      // empty before 1st
+      for(let i=0;i<startDow;i++){ const e=document.createElement('div'); e.className='cell off'; e.innerHTML='<div class="day">&nbsp;</div>'; cal.appendChild(e); }
+
+      const me = $('#myName').value.trim();
+
+      for(let d=1; d<=last.getUTCDate(); d++){
+        const dt = ymd(YEAR, CUR_M, d);
+        const iso = dateISO(dt);
+        const dow = dt.getUTCDay();
+        const isSat = dow===6, isSun=dow===0;
+
+        const c = document.createElement('div');
+        c.className = 'cell' + (isSat?' sat':'') + (isSun?' sun':'') + (isSat||isSun?' clickable':' off');
+
+        const day = document.createElement('div'); day.className='day'; day.textContent = d; c.appendChild(day);
+        const tags = document.createElement('div'); tags.className='tags';
+        if(isSat){ const t=document.createElement('span'); t.className='tag satTag'; t.textContent='토 19:00'; tags.appendChild(t); }
+        if(isSun){ const t=document.createElement('span'); t.className='tag sunTag'; t.textContent='주일예배'; tags.appendChild(t); }
+        c.appendChild(tags);
+
+        const st = document.createElement('div'); st.className='status';
+        if(me && (isSat||isSun)){
+          const rec = getRecord(me, iso, CUR_M);
+          if(rec){
+            const p=document.createElement('span'); p.className='pill ' + (rec.available? 'ok':'no'); p.textContent = rec.available? '가능':'불가'; st.appendChild(p);
+          } else {
+            const p=document.createElement('span'); p.className='pill none'; p.textContent='미응답'; st.appendChild(p);
+          }
+        } else if(!(isSat||isSun)){
+          const p=document.createElement('span'); p.className='pill none'; p.textContent='토/일 아님'; st.appendChild(p);
+        } else {
+          const p=document.createElement('span'); p.className='pill none'; p.textContent='이름 입력'; st.appendChild(p);
+        }
+        c.appendChild(st);
+
+        if(isSat||isSun){ c.addEventListener('click', ()=> openModal(dt)); }
+        cal.appendChild(c);
+      }
+
+      renderWeekendList();
+      updateMonthControls();
+    }
+
+    function renderWeekendList(){
+      const ul = $('#weekendList'); ul.innerHTML='';
+      const last = ymd(YEAR, CUR_M+1, 0);
+      for(let d=1; d<=last.getUTCDate(); d++){
+        const dt = ymd(YEAR, CUR_M, d); const dow = dt.getUTCDay();
+        if(dow!==0 && dow!==6) continue; // only Sun(0) / Sat(6)
+        const li=document.createElement('li'); const iso=dateISO(dt);
+        const left=document.createElement('span'); left.textContent=iso; li.appendChild(left);
+        const b=document.createElement('span'); b.className='badge ' + (dow===6?'sat':'sun'); b.textContent=(dow===6?'토':'일'); li.appendChild(b);
+        li.addEventListener('click', ()=> openModal(dt));
+        ul.appendChild(li);
+      }
+    }
+
+    // ===== 모달 =====
+    function openModal(dateObj){
+      const iso = dateISO(dateObj); const dow = dateObj.getUTCDay();
+      $('#dlgTitle').textContent = '일정 응답';
+      $('#dateText').textContent = `${iso} (${DOW_NAMES[dow]})`;
+      $('#rowSat').style.display = (dow===6? 'flex':'none');
+      $('#rowSun').style.display = (dow===0? 'flex':'none');
+
+      $('#chkSat').checked=false; $('#chkSun').checked=false; $('#memo').value='';
+      const me = $('#myName').value.trim();
+      const rec = me? getRecord(me, iso, CUR_M): null;
+      if(rec){
+        if(dow===6) $('#chkSat').checked = !!rec.available;
+        if(dow===0) $('#chkSun').checked = !!rec.available;
+        $('#memo').value = rec.note||'';
+      }
+
+      showModal();
+      const m = $('#modal'); m.dataset.date = iso; m.dataset.dow = String(dow);
+    }
+
+    // ===== 월 선택 UI =====
+    function setMonth(m){
+      if(m<START_M || m>END_M) return;
+      CUR_M = m; localStorage.setItem(CURM_KEY, String(m));
+      const ms = $('#monthSelect'); if(ms) ms.value = String(m);
+      // chips active
+      $$('#monthChips .mchip').forEach(btn=> btn.classList.toggle('active', parseInt(btn.dataset.m,10)===m));
+      renderCalendar();
+    }
+
+    function updateMonthControls(){
+      $('#prevMonth').disabled = (CUR_M<=START_M);
+      $('#nextMonth').disabled = (CUR_M>=END_M);
+    }
+
+    function buildMonthUI(){
+      // chips
+      const chips = $('#monthChips'); chips.innerHTML='';
+      for(let m=START_M; m<=END_M; m++){
+        const b=document.createElement('button'); b.type='button'; b.className='mchip'; b.dataset.m=String(m); b.textContent = `${m+1}월`;
+        b.addEventListener('click', ()=> setMonth(m)); chips.appendChild(b);
+      }
+      // select
+      const ms = $('#monthSelect'); ms.innerHTML='';
+      for(let m=START_M; m<=END_M; m++){
+        const o=document.createElement('option'); o.value=String(m); o.textContent=`${YEAR}-${pad2(m+1)}`; ms.appendChild(o);
+      }
+      ms.addEventListener('change', e=> setMonth(parseInt(e.target.value,10)));
+      $('#prevMonth').addEventListener('click', ()=> setMonth(Math.max(START_M, CUR_M-1)));
+      $('#nextMonth').addEventListener('click', ()=> setMonth(Math.min(END_M, CUR_M+1)));
+    }
+
+    // ===== 이벤트 바인딩 =====
+    window.addEventListener('DOMContentLoaded', ()=>{
+      // 초기 월 결정: URL ?month=2026-03 > 로컬 저장 > 기본 2월
+      const mFromUrl = (qs.get('month')||'').match(/^2026\-(0[2-9]|1[0-2])$/);
+      if(mFromUrl){ CUR_M = parseInt(mFromUrl[0].slice(5),10) - 1; }
+      else { CUR_M = parseInt(localStorage.getItem(CURM_KEY)||String(START_M),10); }
+
+      buildMonthUI();
+      setMonth(CUR_M); // 내부에서 renderCalendar 호출
+
+      // 초기 이름
+      const nmFrom = qs.get('name');
+      const existing = localStorage.getItem(NAME_KEY)||'';
+      const firstName = nmFrom || existing || '';
+      $('#myName').value = firstName;
+      if(firstName) localStorage.setItem(NAME_KEY, firstName);
+
+      renderTeam();
+
+      // 이름 입력
+      $('#myName').addEventListener('input', e=>{ localStorage.setItem(NAME_KEY, e.target.value.trim()); renderCalendar(); renderTeam(); });
+      // 멤버 선택
+      $('#memberSelect').addEventListener('change', e=>{ const v=e.target.value; if(v){ $('#myName').value=v; localStorage.setItem(NAME_KEY, v); renderCalendar(); renderTeam(); }});
+      // 멤버 추가
+      $('#addMemberBtn').addEventListener('click', ()=>{
+        const raw = $('#newMember').value.trim(); if(!raw) return;
+        const added = addMembers(raw);
+        $('#newMember').value='';
+        if(added.length){ $('#myName').value = added[0]; localStorage.setItem(NAME_KEY, added[0]); renderCalendar(); renderTeam(); }
+      });
+      $('#newMember').addEventListener('keydown', e=>{ if(e.key==='Enter'){ $('#addMemberBtn').click(); }});
+      // 멤버 초기화
+      $('#clearMembersBtn').addEventListener('click', ()=>{ if(confirm('로컬에 저장된 멤버 목록을 모두 삭제할까요?')){ setTeam([]); renderTeam(); renderCalendar(); }});
+
+      // 초기화(전체)
+      $('#resetBtn').addEventListener('click', ()=>{
+        if(confirm('모든 로컬 데이터(이름/멤버/응답 2~12월)를 초기화할까요?')){
+          localStorage.removeItem(NAME_KEY); localStorage.removeItem(TEAM_KEY);
+          for(let m=START_M; m<=END_M; m++){ localStorage.removeItem(dataKey(m)); }
+          localStorage.removeItem(CURM_KEY);
+          $('#myName').value=''; renderTeam(); setMonth(START_M);
+          alert('초기화되었습니다. 필요하면 ?team= 파라미터로 다시 열어 초기 멤버를 세팅하세요.');
+        }
+      });
+
+      // 모달 버튼
+      $('#closeBtn').addEventListener('click', hideModal);
+      $('#saveBtn').addEventListener('click', ()=>{
+        const me = $('#myName').value.trim(); if(!me){ alert('먼저 상단 "내 이름"을 입력하세요.'); return; }
+        const iso = $('#modal').dataset.date; const dow=parseInt($('#modal').dataset.dow,10);
+        const available = (dow===6? $('#chkSat').checked : $('#chkSun').checked);
+        const note = $('#memo').value||'';
+        upsertRecord({name:me, date:iso, available, note}, CUR_M);
+        hideModal(); renderCalendar();
+      });
+      $('#delBtn').addEventListener('click', ()=>{
+        const me = $('#myName').value.trim(); if(!me){ alert('이름이 필요합니다.'); return; }
+        const iso = $('#modal').dataset.date; deleteRecord(me, iso, CUR_M); hideModal(); renderCalendar();
+      });
+    });
+  </script>
+</body>
+</html>
